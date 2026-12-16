@@ -6,6 +6,7 @@
   "mixins": [
     "InventoryMenuMixin",
     "ItemStackMixin",
+    "RecipeManagerMixin",
     "ServerGamePacketListenerImplMixin",
     "ServerPlayerSetSpawnMixin",
     "SmithingMenuMixin"
