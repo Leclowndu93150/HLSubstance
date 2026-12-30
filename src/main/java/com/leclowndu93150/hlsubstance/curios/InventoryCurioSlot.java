@@ -2,7 +2,6 @@ package com.leclowndu93150.hlsubstance.curios;
 
 import com.mojang.datafixers.util.Pair;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.Container;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.InventoryMenu;
@@ -14,19 +13,20 @@ import top.theillusivec4.curios.api.type.ISlotType;
 import top.theillusivec4.curios.api.type.capability.ICuriosItemHandler;
 import top.theillusivec4.curios.api.type.inventory.ICurioStacksHandler;
 import top.theillusivec4.curios.api.type.inventory.IDynamicStackHandler;
+import top.theillusivec4.curios.common.inventory.CurioSlot;
 
 import java.util.Optional;
 
 public class InventoryCurioSlot extends Slot {
 
-    private static final Container NO_CONTAINER = new SimpleContainer(0);
     private static final ResourceLocation FALLBACK_ICON = ResourceLocation.fromNamespaceAndPath(CuriosApi.MODID, "slot/empty_curio_slot");
+    private static final int CURIO_INDEX = 0;
 
     private final Player player;
     private final InventoryCurio curio;
 
     public InventoryCurioSlot(Player player, InventoryCurio curio) {
-        super(NO_CONTAINER, curio.ordinal(), curio.x(), curio.y());
+        super(new SimpleContainer(0), CURIO_INDEX, curio.x(), curio.y());
         this.player = player;
         this.curio = curio;
     }
@@ -58,6 +58,9 @@ public class InventoryCurioSlot extends Slot {
     public void set(ItemStack stack) {
         handler().ifPresent(handler -> {
             ItemStack current = handler.getStacks().getStackInSlot(0);
+            if (!current.isEmpty() && current != stack) {
+                notifyCurioTaken(player, current);
+            }
             handler.getStacks().setStackInSlot(0, stack);
             if (!ItemStack.matches(current, stack) && inventory().map(inventory -> inventory.isSlotActive(curio.identifier(), 0)).orElse(false)) {
                 SlotContext context = new SlotContext(curio.identifier(), player, 0, false, handler.getRenders().get(0));
@@ -70,6 +73,18 @@ public class InventoryCurioSlot extends Slot {
     @Override
     public ItemStack remove(int amount) {
         return stacks().map(stacks -> stacks.extractItem(0, amount, false)).orElse(ItemStack.EMPTY);
+    }
+
+    @Override
+    public void onTake(Player player, ItemStack stack) {
+        notifyCurioTaken(player, stack);
+        super.onTake(player, stack);
+    }
+
+    private void notifyCurioTaken(Player player, ItemStack stack) {
+        handler().ifPresent(handler -> new CurioSlot(
+                this.player, handler.getStacks(), CURIO_INDEX, curio.identifier(), x, y, handler.getRenders(), handler.canToggleRendering()
+        ).onTake(player, stack));
     }
 
     @Override
